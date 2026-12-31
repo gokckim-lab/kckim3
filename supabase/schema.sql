@@ -132,6 +132,15 @@ drop policy if exists "profiles: self" on public.profiles;
 create policy "profiles: self" on public.profiles
   for all using (auth.uid() = id) with check (auth.uid() = id);
 
+-- 위 정책은 "자기 행"만 제한할 뿐 열은 제한하지 않으므로, 권한을 열 단위로 좁혀
+-- 회원이 자기 is_admin을 true로 바꾸지 못하게 한다. (행 생성은 handle_new_user가 담당)
+-- 회원이 수정할 수 있는 열을 새로 추가하면 아래 grant 목록에도 넣어야 저장된다.
+revoke insert, update, delete, truncate on public.profiles from public, anon, authenticated;
+grant update (
+  biz_no, name, ceo, address, biz_type, biz_item, email, tel, contact,
+  bank_name, bank_account, bank_holder, updated_at
+) on public.profiles to authenticated;
+
 drop policy if exists "profiles: admin read all" on public.profiles;
 create policy "profiles: admin read all" on public.profiles
   for select using (public.is_admin_user());
